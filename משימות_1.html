@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>משימות</title>
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --card: #FFFFFF;
+    --ink: #2B2A27;
+    --ink-soft: #6B6A63;
+    --line: #E4E1D8;
+    --accent: #3B6D5E;
+    --accent-soft: #E3EDE9;
+    --waiting: #8A7A5C;
+    --waiting-soft: #F2ECDD;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    padding: 20px 16px 100px;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 4px 0 20px;
+    letter-spacing: -0.02em;
+  }
+  .section {
+    margin-bottom: 22px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-inline: 2px;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .dot.open { background: var(--accent); }
+  .dot.week { background: #C97A4A; }
+  .dot.waiting { background: var(--waiting); }
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .count {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-inline-start: auto;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .task {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .task:last-child { border-bottom: none; }
+  .task.done .task-text { text-decoration: line-through; color: var(--ink-soft); }
+  .check {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line);
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex; align-items: center; justify-content: center;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  .check.checked {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+    font-size: 13px;
+  }
+  .task-body { flex: 1; min-width: 0; }
+  .task-text {
+    font-size: 15px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .task-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .chip {
+    font-size: 11.5px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .empty {
+    padding: 16px 14px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+  .del {
+    background: none; border: none; color: var(--ink-soft);
+    font-size: 18px; padding: 0 4px; cursor: pointer; line-height: 1;
+  }
+  .addbar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    max-width: 480px;
+    margin-inline: auto;
+  }
+  .addrow {
+    display: flex;
+    gap: 8px;
+  }
+  #newtask {
+    flex: 1;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 15px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  #newtask:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  #addbtn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 0 18px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .cat-picker {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .cat-btn {
+    flex: 1;
+    font-size: 12.5px;
+    padding: 7px 0;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .cat-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+<h1>המשימות שלי</h1>
+
+<div id="lists"></div>
+
+<div class="addbar">
+  <div class="addrow">
+    <input id="newtask" type="text" placeholder="מה צריך לעשות?" />
+    <button id="addbtn" onclick="addTask()">הוסף</button>
+  </div>
+  <div class="cat-picker">
+    <button class="cat-btn active" data-cat="open" onclick="pickCat('open')">פתוח</button>
+    <button class="cat-btn" data-cat="week" onclick="pickCat('week')">השבוע</button>
+    <button class="cat-btn" data-cat="waiting" onclick="pickCat('waiting')">ממתין</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'tasks-list';
+let currentCat = 'open';
+let tasks = [];
+
+const CATS = [
+  { key: 'open', label: 'פתוח', dot: 'open' },
+  { key: 'week', label: 'השבוע', dot: 'week' },
+  { key: 'waiting', label: 'ממתין', dot: 'waiting' }
+];
+
+function loadTasks() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    tasks = raw ? JSON.parse(raw) : defaultTasks();
+  } catch (e) {
+    tasks = defaultTasks();
+  }
+  render();
+}
+
+function defaultTasks() {
+  return [
+    { id: crypto.randomUUID(), text: 'לנסוע לדיזנגוף סנטר – חנות Dekada (דקדה)', cat: 'open', done: false },
+    { id: crypto.randomUUID(), text: 'לקנות מנורות לבית (בחנות Dekada)', cat: 'open', done: false }
+  ];
+}
+
+function saveTasks() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+  } catch (e) {
+    console.error('שגיאת שמירה', e);
+  }
+}
+
+function pickCat(cat) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === cat);
+  });
+}
+
+async function addTask() {
+  const input = document.getElementById('newtask');
+  const text = input.value.trim();
+  if (!text) return;
+  tasks.push({ id: crypto.randomUUID(), text, cat: currentCat, done: false });
+  input.value = '';
+  await saveTasks();
+  render();
+}
+
+async function toggleDone(id) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  if (t.cat === 'waiting' && !t.done) {
+    t.done = true;
+  } else {
+    tasks = tasks.filter(x => x.id !== id);
+  }
+  await saveTasks();
+  render();
+}
+
+async function moveTask(id, newCat) {
+  const t = tasks.find(x => x.id === id);
+  if (!t) return;
+  t.cat = newCat;
+  await saveTasks();
+  render();
+}
+
+async function deleteTask(id) {
+  tasks = tasks.filter(x => x.id !== id);
+  await saveTasks();
+  render();
+}
+
+function render() {
+  const root = document.getElementById('lists');
+  root.innerHTML = '';
+  CATS.forEach(cat => {
+    const items = tasks.filter(t => t.cat === cat.key);
+    const section = document.createElement('div');
+    section.className = 'section';
+
+    const head = document.createElement('div');
+    head.className = 'section-head';
+    head.innerHTML = `<span class="dot ${cat.dot}"></span><span class="section-title">${cat.label}</span><span class="count">${items.length}</span>`;
+    section.appendChild(head);
+
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    if (items.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = cat.key === 'waiting' ? 'כלום כרגע ממתין למישהו אחר' : 'אין כאן משימות כרגע';
+      card.appendChild(empty);
+    } else {
+      items.forEach(t => {
+        const row = document.createElement('div');
+        row.className = 'task' + (t.done ? ' done' : '');
+
+        const otherCats = CATS.filter(c => c.key !== t.cat);
+        const actionsHtml = otherCats.map(c =>
+          `<button class="chip" onclick="moveTask('${t.id}','${c.key}')">→ ${c.label}</button>`
+        ).join('');
+
+        row.innerHTML = `
+          <button class="check ${t.done ? 'checked' : ''}" onclick="toggleDone('${t.id}')">${t.done ? '✓' : ''}</button>
+          <div class="task-body">
+            <div class="task-text">${escapeHtml(t.text)}</div>
+            <div class="task-actions">${actionsHtml}</div>
+          </div>
+          <button class="del" onclick="deleteTask('${t.id}')" aria-label="מחק">×</button>
+        `;
+        card.appendChild(row);
+      });
+    }
+    section.appendChild(card);
+    root.appendChild(section);
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+document.getElementById('newtask').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') addTask();
+});
+
+loadTasks();
+</script>
+
+</body>
+</html>
